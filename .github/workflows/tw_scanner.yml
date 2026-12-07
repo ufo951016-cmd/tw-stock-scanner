@@ -1,0 +1,31 @@
+name: 台股盤中起漲訊號掃描器
+
+on:
+  schedule:
+    # UTC 00:55 = 台灣時間 (UTC+8) 週一至週五 08:55 自動啟動
+    - cron: "55 0 * * 1-5"
+  # 允許在 GitHub 網頁上手動點「Run workflow」立即測試
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    # 單次執行最長 300 分鐘 (涵蓋 08:55 ~ 13:35 收盤)
+    timeout-minutes: 300
+
+    steps:
+      - name: 取得程式碼
+        uses: actions/checkout@v4
+
+      - name: 設定 Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安裝相依套件
+        run: pip install --no-cache-dir requests pandas numpy yfinance
+
+      - name: 啟動盤中掃描與 Discord 推播
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python scanner.py
